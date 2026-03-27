@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Endo AI v3</title>
+<style>
+  :root {
+    --bg:#f7f7f8;--sidebar:#16213e;--st:rgba(255,255,255,0.6);
+    --acc:#4f8ef7;--chat:#fff;--usr:#4f8ef7;--ai:#f0f4ff;
+    --text:#1a1a2e;--muted:#6b7280;--border:#e5e7eb;
+    --green:#16a34a;--red:#dc2626;--amber:#d97706;
+    --ga:#16a34a;--gb:#2563eb;--gc:#d97706;--gd:#dc2626;--ge:#6b7280;
+    --r:14px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);display:flex;height:100vh;overflow:hidden;}
+
+  /* Sidebar */
+  .sidebar{width:240px;background:var(--sidebar);display:flex;flex-direction:column;flex-shrink:0;}
+  .sb-logo{padding:16px 16px 14px;border-bottom:1px solid rgba(255,255,255,0.07);}
+  .sb-logo h1{font-size:15px;font-weight:600;color:#fff;display:flex;align-items:center;gap:6px;}
+  .sb-logo h1 span{font-size:10px;background:var(--acc);color:#fff;padding:1px 7px;border-radius:20px;font-weight:500;}
+  .sb-logo p{font-size:11px;color:rgba(255,255,255,0.35);margin-top:3px;}
+  .sb-nav{flex:1;padding:12px 8px;display:flex;flex-direction:column;gap:2px;overflow-y:auto;}
+  .sb-sect{font-size:9px;text-transform:uppercase;letter-spacing:1px;color:rgba(255,255,255,0.25);padding:8px 8px 4px;}
+  .sb-btn{background:transparent;border:none;color:rgba(255,255,255,0.6);text-align:left;padding:8px 10px;border-radius:7px;cursor:pointer;font-size:12px;display:flex;align-items:center;gap:9px;width:100%;transition:background .12s;}
+  .sb-btn:hover,.sb-btn.on{background:rgba(255,255,255,0.07);color:#fff;}
+  .sb-btn.on{background:rgba(79,142,247,0.18);color:#93c5fd;}
+
+  /* CME badge in sidebar */
+  .cme-badge{margin:8px;background:rgba(22,163,74,0.15);border:1px solid rgba(22,163,74,0.3);border-radius:8px;padding:10px 12px;cursor:pointer;}
+  .cme-badge-title{font-size:10px;text-transform:uppercase;letter-spacing:.6px;color:rgba(255,255,255,0.4);margin-bottom:4px;}
+  .cme-credits{font-size:22px;font-weight:600;color:#4ade80;}
+  .cme-label{font-size:11px;color:rgba(255,255,255,0.5);}
+
+  /* Main */
+  .main{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+  .topbar{background:var(--chat);border-bottom:1px solid var(--border);padding:12px 20px;display:flex;align-items:center;gap:10px;flex-shrink:0;}
+  .topbar-title{font-size:13px;font-weight:600;color:var(--text);}
+  .topbar-sub{font-size:11px;color:var(--muted);}
+  .mode-pill{margin-left:auto;font-size:10px;font-weight:600;padding:3px 10px;border-radius:20px;background:var(--ai);color:var(--acc);border:1px solid rgba(79,142,247,0.2);text-transform:uppercase;letter-spacing:.5px;}
+
+  /* Chat */
+  .chat{flex:1;overflow-y:auto;padding:20px 14px;display:flex;flex-direction:column;gap:18px;}
+  .msg{display:flex;gap:10px;max-width:740px;}
+  .msg.usr{flex-direction:row-reverse;margin-left:auto;}
+  .av{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;flex-shrink:0;}
+  .av.ai{background:var(--acc);color:#fff;}
+  .av.usr{background:#16213e;color:#93c5fd;}
+  .bub{background:var(--ai);border-radius:var(--r);padding:12px 16px;font-size:13px;line-height:1.65;max-width:640px;}
+  .msg.usr .bub{background:var(--usr);color:#fff;}
+
+  /* Welcome */
+  .welcome{background:#16213e;border-radius:14px;padding:22px 24px;color:#fff;}
+  .welcome h2{font-size:16px;font-weight:600;margin-bottom:6px;}
+  .welcome p{font-size:11px;color:rgba(255,255,255,0.5);line-height:1.6;}
+  .sugg-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:14px;}
+  .sugg{background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:9px 11px;cursor:pointer;font-size:11px;color:rgba(255,255,255,0.8);transition:background .12s;}
+  .sugg:hover{background:rgba(255,255,255,0.1);}
+  .sugg strong{display:block;font-size:9px;color:#93c5fd;margin-bottom:2px;text-transform:uppercase;letter-spacing:.5px;}
+
+  /* Feedback row (v3 new) */
+  .fb-row{display:flex;align-items:center;gap:8px;margin-top:10px;padding-top:8px;border-top:1px solid rgba(0,0,0,0.06);}
+  .fb-label{font-size:11px;color:var(--muted);}
+  .fb-btn{background:transparent;border:1px solid var(--border);border-radius:6px;padding:4px 10px;cursor:pointer;font-size:12px;color:var(--muted);transition:all .12s;}
+  .fb-btn:hover{border-color:var(--acc);color:var(--acc);}
+  .fb-btn.up.voted{background:#dcfce7;border-color:#16a34a;color:#16a34a;}
+  .fb-btn.dn.voted{background:#fee2e2;border-color:#dc2626;color:#dc2626;}
+  .fb-comment{flex:1;border:1px solid var(--border);border-radius:6px;padding:4px 8px;font-size:11px;color:var(--text);display:none;outline:none;}
+  .fb-comment.show{display:block;}
+  .fb-submit{background:var(--acc);color:#fff;border:none;border-radius:6px;padding:4px 10px;cursor:pointer;font-size:11px;display:none;}
+  .fb-submit.show{display:block;}
+
+  /* CME badge on message (v3 new) */
+  .cme-pill{display:inline-flex;align-items:center;gap:5px;background:#dcfce7;border:1px solid #86efac;border-radius:20px;padding:3px 10px;font-size:11px;color:#15803d;margin-top:8px;}
+
+  /* Progress */
+  .prog-wrap{background:#e5e7eb;border-radius:6px;height:5px;overflow:hidden;margin:8px 0;}
+  .prog-bar{height:100%;background:linear-gradient(90deg,var(--acc),#7c3aed);border-radius:6px;transition:width .5s ease;}
+  .prog-txt{font-size:11px;color:var(--muted);}
+  .btn-stop{background:var(--red);color:#fff;border:none;padding:5px 14px;border-radius:7px;cursor:pointer;font-size:11px;font-weight:600;margin-top:8px;}
+
+  /* Cost badge */
+  .cost-badge{background:#fef9c3;border:1px solid #fde047;border-radius:7px;padding:6px 12px;font-size:11px;color:#854d0e;margin-bottom:6px;display:inline-flex;gap:12px;}
+
+  /* Paper cards */
+  .paper-card{background:#fff;border:1px solid var(--border);border-radius:10px;padding:11px 14px;margin:5px 0;}
+  .paper-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:5px;}
+  .paper-rank{font-weight:700;color:var(--acc);font-size:14px;}
+  .paper-title{font-weight:600;font-size:12px;flex:1;}
+  .paper-yr{font-size:10px;color:var(--muted);}
+  .grade{font-size:9px;font-weight:700;padding:1px 7px;border-radius:12px;color:#fff;}
+  .gA{background:var(--ga)}.gB{background:var(--gb)}.gC{background:var(--gc)}.gD{background:var(--gd)}.gE{background:var(--ge)}
+  .tag-coi{font-size:9px;background:#fef3c7;color:#92400e;padding:1px 6px;border-radius:10px;}
+  .tag-old{font-size:9px;background:#fee2e2;color:#991b1b;padding:1px 6px;border-radius:10px;}
+  .tag-out{font-size:9px;background:#fce7f3;color:#9d174d;padding:1px 6px;border-radius:10px;}
+  .interp{font-size:11px;color:var(--text);line-height:1.5;}
+
+  /* Slide cards */
+  .slide-card{background:#fff;border:1px solid var(--border);border-radius:10px;padding:11px 14px;margin:4px 0;}
+  .slide-num{font-size:10px;color:var(--muted);margin-bottom:3px;}
+  .slide-title{font-weight:600;font-size:13px;margin-bottom:6px;}
+  .slide-bullet{font-size:12px;line-height:1.5;display:flex;gap:7px;color:var(--text);}
+  .slide-bullet::before{content:"•";color:var(--acc);flex-shrink:0;}
+
+  /* Download buttons */
+  .btn-dl{display:inline-flex;align-items:center;gap:5px;color:#fff;border:none;padding:7px 14px;border-radius:7px;cursor:pointer;font-size:12px;font-weight:600;margin:3px;text-decoration:none;transition:opacity .12s;}
+  .btn-dl:hover{opacity:.87;}
+  .dl-word{background:var(--green);}
+  .dl-audio{background:#7c3aed;}
+  .dl-cert{background:#0369a1;}
+
+  /* CME panel (sidebar panel) */
+  .cme-panel{padding:12px;font-size:12px;}
+  .cme-panel h3{font-size:13px;font-weight:600;color:#fff;margin-bottom:10px;}
+  .cme-row{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.07);color:rgba(255,255,255,0.7);font-size:11px;}
+  .cme-row:last-child{border-bottom:none;}
+  .cme-total{font-size:18px;font-weight:600;color:#4ade80;margin-top:10px;}
+
+  /* Input */
+  .input-area{background:var(--chat);border-top:1px solid var(--border);padding:13px 16px;flex-shrink:0;}
+  .cfg-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:9px;}
+  .cfg-lbl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;}
+  select,.cfg-tog{font-size:11px;border:1px solid var(--border);border-radius:7px;padding:4px 9px;background:var(--bg);color:var(--text);cursor:pointer;}
+  .cfg-tog{display:flex;align-items:center;gap:5px;}
+  .voice-row{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:9px;}
+  .voice-chip{border:1px solid var(--border);border-radius:6px;padding:4px 9px;cursor:pointer;font-size:11px;color:var(--muted);background:var(--bg);transition:all .12s;}
+  .voice-chip.on{border-color:var(--acc);background:var(--ai);color:#1d4ed8;}
+  .inp-row{display:flex;gap:8px;align-items:flex-end;}
+  #qi{flex:1;border:1px solid var(--border);border-radius:11px;padding:10px 14px;font-size:13px;resize:none;outline:none;max-height:130px;overflow-y:auto;line-height:1.5;background:var(--bg);}
+  #qi:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(79,142,247,.1);}
+  .btn-send{background:var(--acc);color:#fff;border:none;width:40px;height:40px;border-radius:11px;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:opacity .12s;}
+  .btn-send:disabled{opacity:.4;cursor:not-allowed;}
+  details summary{cursor:pointer;font-size:12px;font-weight:600;color:var(--acc);padding:5px 0;user-select:none;}
+  details[open] summary{margin-bottom:7px;}
+  ::-webkit-scrollbar{width:5px;}::-webkit-scrollbar-thumb{background:#d1d5db;border-radius:3px;}
+  @media(max-width:700px){.sidebar{display:none;}.sugg-grid{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="sb-logo">
+    <h1>Endo AI <span>v3</span></h1>
+    <p>Evidence-based endodontics</p>
+  </div>
+  <nav class="sb-nav">
+    <div class="sb-sect">Modes</div>
+    <button class="sb-btn on" onclick="setMode('auto')"><span style="font-size:13px">💬</span> Ask anything</button>
+    <button class="sb-btn" onclick="setMode('literature_search')"><span style="font-size:13px">🔍</span> Literature search</button>
+    <button class="sb-btn" onclick="setMode('deep_learning')"><span style="font-size:13px">🎓</span> Deep learning</button>
+
+    <div class="sb-sect" style="margin-top:12px">Credits earned</div>
+    <div class="cme-badge" onclick="showCMEPanel()">
+      <div class="cme-badge-title">AMA PRA Category 1</div>
+      <div class="cme-credits" id="sidebarCredits">0.00</div>
+      <div class="cme-label">credits — tap to view log</div>
+    </div>
+
+    <div id="cmePanel" style="display:none">
+      <div class="cme-panel">
+        <h3>Learning record</h3>
+        <div id="cmePanelRows"><div style="font-size:11px;color:rgba(255,255,255,0.3)">No sessions yet</div></div>
+        <div class="cme-total" id="cmePanelTotal"></div>
+        <a class="btn-dl dl-cert" style="margin-top:10px;font-size:11px;" id="certLink" href="#">⬇ Download certificate</a>
+      </div>
+    </div>
+  </nav>
+</aside>
+
+<div class="main">
+  <header class="topbar">
+    <div>
+      <div class="topbar-title">Endo AI</div>
+      <div class="topbar-sub">PubMed · Claude · MedCPT · v3</div>
+    </div>
+    <div class="mode-pill" id="modePill">Auto</div>
+  </header>
+
+  <div class="chat" id="chat"></div>
+
+  <div class="input-area">
+    <div class="cfg-row" id="cfgRow">
+      <span class="cfg-lbl">Mode:</span>
+      <select id="modeSelect" onchange="onModeChange()">
+        <option value="auto">Auto-detect</option>
+        <option value="qa">Quick answer</option>
+        <option value="literature_search">Literature search</option>
+        <option value="deep_learning">Deep learning</option>
+      </select>
+      <span id="durWrap" style="display:none;align-items:center;gap:6px">
+        <span class="cfg-lbl">Duration:</span>
+        <select id="durSel"><option value="5">5 min</option><option value="10">10 min</option><option value="15">15 min</option><option value="20" selected>20 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="60">60 min</option></select>
+      </span>
+      <label class="cfg-tog" id="ttsWrap" style="display:none"><input type="checkbox" id="ttsToggle"> 🔊 Audio</label>
+      <label class="cfg-tog" id="rptWrap" style="display:none"><input type="checkbox" id="rptToggle" checked> 📄 Word report</label>
+    </div>
+    <div id="voiceRow" style="display:none" class="voice-row"></div>
+    <div class="inp-row">
+      <textarea id="qi" rows="1" placeholder="Ask me anything about endodontics..." oninput="ar(this)" onkeydown="hk(event)"></textarea>
+      <button class="btn-send" id="sendBtn" onclick="send()">&#10148;</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// State
+var currentMode = 'auto';
+var selectedVoice = 'onyx';
+var voices = [];
+var userId = 'user_' + Math.random().toString(36).slice(2, 10);
+var pollInterval = null;
+
+// Init
+async function init() {
+  try {
+    var r = await fetch('/voices');
+    voices = await r.json();
+    renderVoices();
+  } catch(e){}
+  renderWelcome();
+  loadCME();
+}
+
+function renderVoices() {
+  var grid = document.getElementById('voiceRow');
+  grid.innerHTML = voices.map(v =>
+    '<div class="voice-chip'+(v.id===selectedVoice?' on':'')+'" onclick="pickVoice(\''+v.id+'\')">'+v.name+'</div>'
+  ).join('');
+}
+
+function pickVoice(id) {
+  selectedVoice = id;
+  renderVoices();
+}
+
+// Mode
+function setMode(m) {
+  currentMode = m;
+  document.getElementById('modeSelect').value = m;
+  onModeChange();
+  document.querySelectorAll('.sb-btn').forEach(function(b,i){b.classList.toggle('on',i===['auto','literature_search','deep_learning'].indexOf(m));});
+  document.getElementById('modePill').textContent = m==='auto'?'Auto':m==='literature_search'?'Lit Search':m==='deep_learning'?'Deep Learning':'Q&A';
+}
+
+function onModeChange() {
+  var m = document.getElementById('modeSelect').value;
+  currentMode = m;
+  document.getElementById('durWrap').style.display   = m==='deep_learning'?'flex':'none';
+  document.getElementById('ttsWrap').style.display   = m==='deep_learning'?'flex':'none';
+  document.getElementById('rptWrap').style.display   = m==='deep_learning'?'flex':'none';
+  document.getElementById('voiceRow').style.display  = (m==='deep_learning' && document.getElementById('ttsToggle').checked)?'flex':'none';
+}
+
+document.getElementById('ttsToggle').addEventListener('change', function(){
+  document.getElementById('voiceRow').style.display = this.checked?'flex':'none';
+});
+
+// Welcome
+function renderWelcome() {
+  addMsg('ai','<div class="welcome"><h2>Hi, I\'m Endo AI 👋</h2><p>Your evidence-based endodontic assistant — real-time PubMed, evidence scoring, and CME credit tracking.</p><div class="sugg-grid"><div class="sugg" onclick="fill(this.dataset.q)" data-q="What does evidence say about vital pulp therapy in mature teeth?"><strong>💬 Quick answer</strong>VPT evidence in mature teeth</div><div class="sugg" onclick="fill(this.dataset.q)" data-q="Find the top 20 papers on bioceramic sealers"><strong>🔍 Literature search</strong>Top papers on bioceramic sealers</div><div class="sugg" onclick="fill(this.dataset.q)" data-q="Create a 30 minute presentation on root resorption"><strong>🎓 Deep learning</strong>30-min presentation on root resorption</div><div class="sugg" onclick="fill(this.dataset.q)" data-q="What is the prognosis for single vs multi-visit root canals?"><strong>💬 Quick answer</strong>Single vs multi-visit prognosis</div></div></div>');
+}
+
+// Chat helpers
+function addMsg(role, html) {
+  var body = document.getElementById('chat');
+  var div  = document.createElement('div');
+  div.className = 'msg ' + role;
+  div.innerHTML = '<div class="av '+role+'">'+(role==='ai'?'E':'RB')+'</div><div class="bub '+role+'">'+html+'</div>';
+  body.appendChild(div);
+  body.scrollTop = body.scrollHeight;
+  return div;
+}
+
+function fill(q) {
+  document.getElementById('qi').value = q;
+  ar(document.getElementById('qi'));
+}
+
+function ar(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 130)+'px';
+}
+
+function hk(e) {
+  if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); send(); }
+}
+
+// Send
+async function send() {
+  var q = document.getElementById('qi').value.trim();
+  if(!q) return;
+  var btn = document.getElementById('sendBtn');
+  btn.disabled = true;
+  document.getElementById('qi').value = '';
+  document.getElementById('qi').style.height = 'auto';
+
+  addMsg('usr', esc(q));
+
+  var mode = document.getElementById('modeSelect').value;
+  if(mode==='auto') mode = await detectIntent(q);
+  var dur  = parseInt(document.getElementById('durSel').value);
+  var topN = 20;
+
+  // Cost estimate
+  try {
+    var er = await fetch('/estimate-cost',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode,query:q,duration_minutes:dur,top_n:topN})});
+    var est = await er.json();
+    addMsg('ai','<div class="cost-badge"><span>💰 Est. $'+est.total_cost.toFixed(3)+'</span><span>⏱ ~'+est.estimated_minutes+' min</span></div><div style="font-size:12px;color:var(--muted)">Starting '+modeLabel(mode)+'...</div>');
+  } catch(e){}
+
+  // Start job
+  var jobId, jobMode;
+  try {
+    var jr = await fetch('/start-job',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({query:q,mode,duration_minutes:dur,top_n:topN,
+        voice:selectedVoice,
+        tts_enabled:document.getElementById('ttsToggle').checked,
+        include_word_report:document.getElementById('rptToggle').checked,
+        user_id:userId})});
+    var jd = await jr.json();
+    if(jd.error) throw new Error(jd.error);
+    jobId=jd.job_id; jobMode=jd.mode;
+  } catch(e) {
+    addMsg('ai','Error starting job: '+e.message);
+    btn.disabled=false;
+    return;
+  }
+
+  // Progress
+  var progMsg = addMsg('ai',
+    '<div class="prog-txt" id="pt_'+jobId+'">Starting...</div>'+
+    '<div class="prog-wrap"><div class="prog-bar" id="pb_'+jobId+'" style="width:1%"></div></div>'+
+    '<button class="btn-stop" onclick="stopJob(\''+jobId+'\')">✕ Stop</button>');
+
+  pollInterval = setInterval(function(){ poll(jobId, jobMode, progMsg, btn); }, 1500);
+}
+
+async function detectIntent(q) {
+  var l = q.toLowerCase();
+  if(/find.*paper|top.*paper|search.*lit|show.*evidence|list.*stud|literature.*on/.test(l)) return 'literature_search';
+  if(/presentation|lecture|teach.*me|learn.*about|create.*pres|make.*slide|\d+.?min|deep.*dive/.test(l)) return 'deep_learning';
+  return 'qa';
+}
+
+async function stopJob(jobId) {
+  try { await fetch('/abort/'+jobId,{method:'POST'}); } catch(e){}
+}
+
+// Poll
+async function poll(jobId, mode, progEl, btn) {
+  try {
+    var r = await fetch('/job-status/'+jobId);
+    var j = await r.json();
+    var bar = document.getElementById('pb_'+jobId);
+    var txt = document.getElementById('pt_'+jobId);
+    if(bar) bar.style.width = j.progress+'%';
+    if(txt) txt.textContent = j.message;
+
+    if(j.status==='complete') {
+      clearInterval(pollInterval);
+      progEl.remove();
+      renderResult(j, mode);
+      loadCME();
+      btn.disabled=false;
+    } else if(j.status==='aborted') {
+      clearInterval(pollInterval);
+      progEl.remove();
+      addMsg('ai','Job stopped. What would you like to try instead?');
+      btn.disabled=false;
+    } else if(j.status==='error') {
+      clearInterval(pollInterval);
+      progEl.remove();
+      addMsg('ai','Error: '+j.error);
+      btn.disabled=false;
+    }
+  } catch(e){}
+}
+
+// Render results
+function renderResult(job, mode) {
+  var r = job.result||{};
+  var html = '';
+  if(mode==='qa') html = renderQA(r, job.id);
+  else if(mode==='literature_search') html = renderLit(r.papers||[], job.id);
+  else if(mode==='deep_learning') html = renderDL(r, job.id);
+  addMsg('ai', html + feedbackRow(job.id) + cmeChip(job.cme_record));
+}
+
+function cmeChip(rec) {
+  if(!rec) return '';
+  return '<div class="cme-pill">✓ '+rec.credits.toFixed(2)+' AMA PRA Category 1 Credit — '+rec.certificate_no+'</div>';
+}
+
+function feedbackRow(jobId) {
+  return '<div class="fb-row">'+
+    '<span class="fb-label">Was this helpful?</span>'+
+    '<button class="fb-btn up" id="up_'+jobId+'" onclick="vote(\''+jobId+'\',1)">👍</button>'+
+    '<button class="fb-btn dn" id="dn_'+jobId+'" onclick="vote(\''+jobId+'\',-1)">👎</button>'+
+    '<input class="fb-comment" id="fc_'+jobId+'" placeholder="Optional comment...">'+
+    '<button class="fb-submit" id="fs_'+jobId+'" onclick="submitFeedback(\''+jobId+'\')">Send</button>'+
+    '</div>';
+}
+
+var voteRatings = {};
+function vote(jobId, rating) {
+  voteRatings[jobId] = rating;
+  document.getElementById('up_'+jobId).classList.toggle('voted', rating===1);
+  document.getElementById('dn_'+jobId).classList.toggle('voted', rating===-1);
+  document.getElementById('fc_'+jobId).classList.add('show');
+  document.getElementById('fs_'+jobId).classList.add('show');
+}
+
+async function submitFeedback(jobId) {
+  var rating  = voteRatings[jobId];
+  var comment = document.getElementById('fc_'+jobId).value;
+  try {
+    await fetch('/feedback',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({job_id:jobId, rating, comment})});
+    document.getElementById('fc_'+jobId).style.display='none';
+    document.getElementById('fs_'+jobId).style.display='none';
+    var lbl = document.querySelector('#up_'+jobId).parentElement.querySelector('.fb-label');
+    if(lbl) lbl.textContent = rating===1?'Thanks! 👍':'Thanks for the feedback.';
+  } catch(e){}
+}
+
+function renderQA(r, jobId) {
+  var ans = r.answer||'No answer generated.';
+  var papers = (r.papers||[]).slice(0,8);
+  var paperHtml = papers.map(function(p,i){
+    var ev=p.evidence||{};
+    return '<div class="paper-card"><div class="paper-meta">'+
+      '<span class="paper-rank">['+( i+1)+']</span>'+
+      '<span class="paper-title">'+esc(p.title||'')+'</span>'+
+      '<span class="paper-yr">'+p.year+'</span>'+
+      '<span class="grade g'+ev.grade+'">'+ev.grade+'</span>'+
+      (p.has_coi?'<span class="tag-coi">COI</span>':'')+
+      (p.is_old?'<span class="tag-old">'+p.age_years+'yr old</span>':'')+
+      (p.is_outlier?'<span class="tag-out">Outlier</span>':'')+
+      '</div></div>';
+  }).join('');
+  return '<div style="margin-bottom:10px">'+fmtAnswer(ans)+'</div>'+
+    (papers.length?'<details><summary>📚 Evidence base ('+papers.length+' papers)</summary>'+paperHtml+'</details>':'');
+}
+
+function renderLit(papers, jobId) {
+  if(!papers.length) return 'No papers found. Try rephrasing.';
+  return '<div style="margin-bottom:8px"><strong>'+papers.length+' papers</strong> ranked by evidence quality.</div>'+
+    papers.map(function(p,i){
+      var ev=p.evidence||{};
+      return '<div class="paper-card"><div class="paper-meta">'+
+        '<span class="paper-rank">#'+(i+1)+'</span>'+
+        '<span class="paper-title">'+esc(p.title||'')+'</span>'+
+        '<span class="paper-yr">'+p.year+'</span>'+
+        '<span class="grade g'+ev.grade+'">'+ev.grade+'</span>'+
+        (p.has_coi?'<span class="tag-coi">COI</span>':'')+
+        (p.is_old?'<span class="tag-old">'+p.age_years+'yr old</span>':'')+
+        (p.is_outlier?'<span class="tag-out">Outlier</span>':'')+
+        '</div>'+
+        (p.clinical_interpretation?'<div class="interp">💡 '+esc(p.clinical_interpretation)+'</div>':'')+
+        '</div>';
+    }).join('');
+}
+
+function renderDL(r, jobId) {
+  var outline = r.outline||{};
+  var slides  = r.slides||[];
+  var papers  = r.top_papers||[];
+  var slideHtml = slides.slice(0,6).map(function(s,i){
+    return '<div class="slide-card"><div class="slide-num">Slide '+(i+1)+'</div>'+
+      '<div class="slide-title">'+esc(s.title||'')+'</div>'+
+      (s.bullets||[]).map(function(b){return '<div class="slide-bullet">'+esc(b)+'</div>';}).join('')+
+      '</div>';
+  }).join('');
+  var objs = (outline.learning_objectives||[]).map(function(o){return '<div style="font-size:12px;line-height:1.5">• '+esc(o)+'</div>';}).join('');
+  var dlRow = '<div style="margin-top:10px">'+
+    (r.word_report_content?'<a class="btn-dl dl-word" href="/download-report/'+jobId+'">📄 Word Report</a>':'')+
+    (r.audio_bytes!==undefined?'<a class="btn-dl dl-audio" href="/download-audio/'+jobId+'">🔊 Audio</a>':'')+
+    '</div>';
+  return '<div><strong>'+esc(outline.title||'')+'</strong> '+
+    '<span style="font-size:11px;color:var(--muted)">'+slides.length+' slides · '+r.word_count+' words · '+r.duration_minutes+' min</span></div>'+
+    (objs?'<div style="margin:8px 0">'+objs+'</div>':'')+
+    '<details open><summary>🖼 Slide preview ('+slides.length+')</summary>'+slideHtml+
+    (slides.length>6?'<div style="font-size:11px;color:var(--muted);padding:6px">+ '+(slides.length-6)+' more in report</div>':'')+
+    '</details>'+
+    (papers.length?'<details style="margin-top:8px"><summary>📚 Evidence ('+papers.length+' papers)</summary>'+
+      papers.slice(0,5).map(function(p){
+        var ev=p.evidence||{};
+        return '<div style="font-size:11px;padding:3px 0;color:var(--muted)"><span class="grade g'+ev.grade+'" style="font-size:9px">'+ev.grade+'</span> '+esc((p.title||'').substring(0,70))+'... ('+p.year+')'+(p.is_old?' <span class="tag-old">'+p.age_years+'yr</span>':'')+(p.has_coi?' <span class="tag-coi">COI</span>':'')+'</div>';
+      }).join('')+
+    '</details>':'') + dlRow;
+}
+
+// CME panel
+async function loadCME() {
+  try {
+    var r = await fetch('/cme-record?user_id='+userId);
+    var d = await r.json();
+    document.getElementById('sidebarCredits').textContent = d.total_credits.toFixed(2);
+    var rows = d.records.slice(0,8).map(function(r){
+      return '<div class="cme-row"><span>'+r.topic.substring(0,30)+'</span><span>'+r.credits.toFixed(2)+' cr</span></div>';
+    }).join('');
+    document.getElementById('cmePanelRows').innerHTML = rows || '<div style="font-size:11px;color:rgba(255,255,255,0.3)">No sessions yet</div>';
+    document.getElementById('cmePanelTotal').textContent = 'Total: '+d.total_credits.toFixed(2)+' credits';
+    document.getElementById('certLink').href = '/download-certificate?user_id='+userId;
+  } catch(e){}
+}
+
+function showCMEPanel() {
+  var panel = document.getElementById('cmePanel');
+  panel.style.display = panel.style.display==='none'?'block':'none';
+}
+
+// Utils
+function modeLabel(m) {
+  if(m==='literature_search') return 'literature search';
+  if(m==='deep_learning')     return 'deep learning session';
+  return 'evidence search';
+}
+
+function fmtAnswer(t) {
+  return t.replace(/\n\n/g,'</p><p>').replace(/\n/g,'<br>')
+    .replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')
+    .replace(/\[(\d+)\]/g,'<sup style="color:var(--acc);font-weight:600">[$1]</sup>');
+}
+
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+init();
+onModeChange();
+</script>
+</body>
+</html>
