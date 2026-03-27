@@ -92,7 +92,13 @@ def get_job(job_id: str) -> dict | None:
     with jobs_lock:
         j = jobs.get(job_id)
         if j:
-            return {k: v for k, v in j.items() if k != "abort_event"}
+            copy = {k: v for k, v in j.items() if k != "abort_event"}
+            if isinstance(copy.get("result"), dict):
+                copy["result"] = {
+                    k: v for k, v in copy["result"].items()
+                    if not isinstance(v, (bytes, bytearray))
+                }
+            return copy
     return None
 
 
