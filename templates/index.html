@@ -476,7 +476,7 @@ function renderDL(r, jobId) {
   var objs = (outline.learning_objectives||[]).map(function(o){return '<div style="font-size:12px;line-height:1.5">• '+esc(o)+'</div>';}).join('');
   var dlRow = '<div style="margin-top:10px">'+
     (r.word_report_content?'<a class="btn-dl dl-word" href="/download-report/'+jobId+'">📄 Word Report</a>':'')+
-    (r.audio_bytes!==undefined?'<a class="btn-dl dl-audio" href="/download-audio/'+jobId+'">🔊 Audio</a>':'')+
+    (r.has_audio?'<a class="btn-dl dl-audio" href="/download-audio/'+jobId+'">🔊 Audio</a>':'')+
     '</div>';
   return '<div><strong>'+esc(outline.title||'')+'</strong> '+
     '<span style="font-size:11px;color:var(--muted)">'+slides.length+' slides · '+r.word_count+' words · '+r.duration_minutes+' min</span></div>'+

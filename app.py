@@ -356,6 +356,7 @@ def run_job_worker(job_id: str):
                 if narration:
                     progress("Generating audio narration...", 96)
                     result["audio_bytes"] = generate_tts(narration, params.get("voice", "onyx"))
+                    result["has_audio"] = True
         else:
             result = {"error": f"Unknown mode: {mode}"}
 
